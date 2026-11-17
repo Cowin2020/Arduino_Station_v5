@@ -293,7 +293,7 @@ namespace DAEMON {
 					LORA::Send::ASKTIME(false, Variable::device_id);
 					Schedule::idle(&alarm, SYNCHONIZE_TIMEOUT);
 					uint16_t const variation = rand_int<uint16_t>();
-					Schedule::sleep(&alarm, SYNCHONIZE_INTERVAL - SYNCHONIZE_TIMEOUT + variation);
+					Schedule::sleep(&alarm, SYNCHONIZE_INTERVAL + variation);
 				}
 				catch (...) {
 					COM::println("ERROR: DAEMON::AskTime::loop exception thrown");
