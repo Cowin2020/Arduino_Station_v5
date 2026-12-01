@@ -57,8 +57,8 @@ namespace OLED {
 		SSD1306.ssd1306_command(SSD1306_DISPLAYOFF);
 	}
 
-	#if defined(ENABLE_OLED_OUTPUT)
-		void initialize(void) {
+	void initialize(void) {
+		#if defined(ENABLE_OLED_OUTPUT)
 			OLED_LOCK(oled_lock);
 			SSD1306.begin(SSD1306_SWITCHCAPVCC, OLED_I2C_ADDR);
 			SSD1306.setRotation(OLED_ROTATION);
@@ -68,8 +68,15 @@ namespace OLED {
 			SSD1306.clearDisplay();
 			SSD1306.display();
 			SSD1306.setCursor(0, 0);
-		}
+		#else
+			OLED_LOCK(oled_lock);
+			std::lock_guard<std::mutex> lock(mutex);
+			SSD1306.begin(SSD1306_SWITCHCAPVCC, OLED_I2C_ADDR);
+			turn_off();
+		#endif
+	}
 
+	#if defined(ENABLE_OLED_OUTPUT)
 		void large_font(void) {
 			OLED_LOCK(oled_lock);
 			SSD1306.setFont(&FreeMono9pt7b);

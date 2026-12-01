@@ -30,6 +30,7 @@ namespace DAEMON {
 	namespace Schedule {
 		extern void add_timer(struct Alarm *timer_alarm, char const *name);
 		extern void remove_timer(struct Alarm *timer_alarm);
+		extern void wake_timer(struct Alarm *timer_alarm);
 	}
 	namespace LoRa {
 		[[noreturn]] extern void loop(void);

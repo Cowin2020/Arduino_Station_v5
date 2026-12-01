@@ -82,7 +82,24 @@ namespace DAEMON {
 			#if !defined(NDEBUG)
 				class String name;
 			#endif
+			void notify(void);
+			//	void writeln(class Print *print) const;
 		};
+
+		void Timer::notify(void) {
+			duration = 0;
+			alarm->notify();
+		}
+
+		//	void Timer::writeln(class Print *const print) const {
+		//		print->print("Timer{start=");
+		//		print->print(start);
+		//		print->print(", duration=");
+		//		print->print(duration);
+		//		print->print(", name=\"");
+		//		print->print(name);
+		//		print->println("\"}");
+		//	}
 
 		/* This alarm is for the scheduler */
 		static struct Alarm alarm;
@@ -112,15 +129,37 @@ namespace DAEMON {
 				if (timer_list[i].alarm == timer_alarm) {
 					timer_list[i] = timer_list[timer_list.size()-1];
 					timer_list.pop_back();
+					alarm.notify();
 					break;
 				}
-			alarm.notify();
+		}
+
+		void wake_timer(struct Alarm *const timer_alarm) {
+			std::lock_guard<std::mutex> lock(timer_mutex);
+			for (size_t i = 0; i < timer_list.size(); ++i)
+				if (timer_list[i].alarm == timer_alarm) {
+					struct Timer *timer = &timer_list[i];
+					//	#if !defined(NDEBUG) && defined(ENABLE_COM_OUTPUT)
+					//		{
+					//			DEBUG_LOCK(debug_lock);
+					//			COM::print("DEBUG: wake_timer timer=");
+					//			timer->writeln(&Serial);
+					//		}
+					//	#endif
+					timer->notify();
+					break;
+				}
 		}
 
 		/*
 		Put the thread to sleep, and then woken up by an alarm after a duration.
 		*/
 		static void sleep(struct Alarm *const timer_alarm, Millisecond const duration) {
+			{
+				DEBUG_LOCK(debug_lock);
+				Debug::print("DEBUG: DAEMON::Schedule sleep duration=");
+				Debug::println(duration);
+			}
 			{
 				Millisecond now = millis();
 				std::lock_guard<std::mutex> lock(timer_mutex);
@@ -137,7 +176,11 @@ namespace DAEMON {
 			timer_alarm->wake.store(false);
 			alarm.notify();
 			std::unique_lock<std::mutex> lock(timer_alarm->mutex);
-			timer_alarm->condition_variable.wait(lock, [timer_alarm] {return timer_alarm->wake.load();});
+			timer_alarm->condition_variable.wait_for(
+				lock,
+				std::chrono::duration<Millisecond, std::milli>(duration),
+				[timer_alarm] {return timer_alarm->wake.load();}
+			);
 		}
 
 		/*
@@ -153,6 +196,10 @@ namespace DAEMON {
 			thread_delay(START_DELAY + IDLE_INTERVAL);
 			for (;;)
 				try {
+					//	{
+					//		DEBUG_LOCK(debug_lock);
+					//		Debug::println("DEBUG: DAEMON::Schedule loop");
+					//	}
 					alarm.wake.store(false);
 					bool awake = false;
 					struct Timer const *soonest = nullptr;
@@ -167,8 +214,7 @@ namespace DAEMON {
 								awake = true;
 							else if (timer.duration <= now - timer.start) {
 								timer.duration = 0;
-								timer.alarm->wake.store(true);
-								timer.alarm->condition_variable.notify_all();
+								timer.alarm->notify();
 								awake = true;
 							}
 							else if (
@@ -181,18 +227,16 @@ namespace DAEMON {
 					if (!awake && soonest != nullptr) {
 						Millisecond duration = soonest->start + soonest->duration - now;
 						if (duration > Variable::measure_interval + DASHBOARD_INTERVAL + SEND_INTERVAL) {
-							#if !defined(NDEBUG)
-								DEBUG_LOCK(debug_lock);
-								Debug::print("DEBUG: great sleep ");
-								Debug::print(duration);
-								Debug::println("ms");
-							#endif
+							DEBUG_LOCK(debug_lock);
+							Debug::print("DEBUG: DAEMON::Schedule::loop great sleep ");
+							Debug::print(duration);
+							Debug::println("ms");
 							duration = Variable::measure_interval;
 						}
 						if (Variable::enable_sleep && !Variable::enable_gateway && !sleepless && duration > SLEEP_MARGIN) {
 							{
 								DEBUG_LOCK(debug_lock);
-								Debug::print("DEBUG: sleep ");
+								Debug::print("DEBUG: DAEMON::Schedule::loop sleep ");
 								Debug::print(duration);
 								Debug::println("ms");
 								Debug::flush();
@@ -208,10 +252,25 @@ namespace DAEMON {
 						}
 						else
 							thread_delay(duration);
-						continue;
 					}
-					std::unique_lock<std::mutex> lock(alarm.mutex);
-					alarm.condition_variable.wait(lock, [] {return alarm.wake.load();});
+					else {
+						{
+							DEBUG_LOCK(debug_lock);
+							Debug::println("DEBUG: DAEMON::Schedule::loop wait");
+						}
+						std::unique_lock<std::mutex> lock(alarm.mutex);
+						alarm.condition_variable.wait_for(
+							lock,
+							std::chrono::duration<Millisecond, std::milli>(
+								#if defined(SEND_IDLE_INTERVAL) && SEND_IDLE_INTERVAL > SEND_INTERVAL
+									SEND_IDLE_INTERVAL
+								#else
+									SEND_INTERVAL
+								#endif
+							),
+							[] {return alarm.wake.load();}
+						);
+					}
 				}
 				catch (...) {
 					COM::println("ERROR: DAEMON::Schedule::loop exception thrown");
@@ -253,6 +312,10 @@ namespace DAEMON {
 			Schedule::add_timer(&alarm, "DAEMON::Time");
 			for (;;)
 				try {
+					//	{
+					//		DEBUG_LOCK(debug_lock);
+					//		Debug::println("DEBUG: DAEMON::Time loop");
+					//	}
 					struct FullTime fulltime;
 					if (NTP::now(&fulltime)) {
 						RTC::set(&fulltime);
@@ -290,6 +353,10 @@ namespace DAEMON {
 			thread_delay(SYNCHONIZE_TIMEOUT);
 			for (;;)
 				try {
+					//	{
+					//		DEBUG_LOCK(debug_lock);
+					//		Debug::println("DEBUG: DAEMON::AskTime loop");
+					//	}
 					LORA::Send::ASKTIME(false, Variable::device_id);
 					Schedule::idle(&alarm, SYNCHONIZE_TIMEOUT);
 					uint16_t const variation = rand_int<uint16_t>();
@@ -325,6 +392,10 @@ namespace DAEMON {
 				}
 			#endif
 			return true;
+		}
+
+		static void wake(void) {
+			Schedule::wake_timer(&alarm);
 		}
 
 		/*
@@ -437,6 +508,10 @@ namespace DAEMON {
 			Schedule::sleep(&alarm, START_DELAY);
 			for (;;)
 				try {
+					//	{
+					//		DEBUG_LOCK(debug_lock);
+					//		Debug::println("DEBUG: DAEMON::Push loop");
+					//	}
 					char memory[Data::total_size];
 					class Data *const data = reinterpret_cast<class Data *>(memory);
 					if (read_data(data)) {
@@ -447,7 +522,7 @@ namespace DAEMON {
 							Debug::print("DEBUG: DAEMON::Push::loop send_success=");
 							Debug::println((int)send_success.load());
 						}
-						#if SEND_IDLE_INTERVAL > SEND_INTERVAL
+						#if defined(SEND_IDLE_INTERVAL) && SEND_IDLE_INTERVAL > SEND_INTERVAL
 							if (!send_success.load())
 								Schedule::sleep(&alarm, SEND_IDLE_INTERVAL);
 							else
@@ -479,6 +554,10 @@ namespace DAEMON {
 			#if defined(CLEANLOG_INTERVAL)
 				for (;;)
 					try {
+						//	{
+						//		DEBUG_LOCK(debug_lock);
+						//		Debug::println("DEBUG: DAEMON::CleanLog loop");
+						//	}
 						Schedule::sleep(&alarm, CLEANLOG_INTERVAL);
 						SDCard::clean_up();
 					}
@@ -521,6 +600,10 @@ namespace DAEMON {
 				#endif
 				for (;;)
 					try {
+						//	{
+						//		DEBUG_LOCK(debug_lock);
+						//		Debug::println("DEBUG: DAEMON::Dashboard loop");
+						//	}
 						if (OLED::check_switch()) {
 							show();
 							Schedule::sleep(&alarm, DASHBOARD_INTERVAL);
@@ -565,7 +648,17 @@ namespace DAEMON {
 			Schedule::sleep(&alarm, START_DELAY);
 			for (;;)
 				try {
+					//	{
+					//		DEBUG_LOCK(debug_lock);
+					//		Debug::println("DEBUG: DAEMON::Measure loop");
+					//	}
 					if (Sensor::measure(data)) {
+						//	#if defined(ENABLE_COM_OUTPUT)
+						//		{
+						//			OLED_LOCK(oled_lock);
+						//			data->writeln(&Serial);
+						//		}
+						//	#endif
 						#if defined(DASHBOARD_INTERVAL) && DASHBOARD_INTERVAL > 0
 							if (Dashboard::data != nullptr)
 								std::memcpy(Dashboard::data, data, Data::total_size);
@@ -576,6 +669,7 @@ namespace DAEMON {
 					}
 					else
 						COM::println("Failed to measure");
+					Push::wake();
 					Schedule::sleep(&alarm, Variable::measure_interval);
 				}
 				catch (...) {

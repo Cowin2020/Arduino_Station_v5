@@ -102,9 +102,9 @@ namespace OLED {
 
 	extern void turn_on(void);
 	extern void turn_off(void);
+	extern void initialize(void);
 
 	#if defined(ENABLE_OLED_OUTPUT)
-		extern void initialize(void);
 		extern void large_font(void);
 		extern bool check_switch(void);
 		extern void copy_half(void);
@@ -166,12 +166,6 @@ namespace OLED {
 			SSD1306.display();
 		}
 	#else
-		inline static void initialize(void) {
-			OLED_LOCK(oled_lock);
-			std::lock_guard<std::mutex> lock(mutex);
-			SSD1306.begin(SSD1306_SWITCHCAPVCC, OLED_I2C_ADDR);
-			turn_off();
-		}
 		inline static void large_font(void) {}
 		inline static bool check_switch(void) {return false;}
 		inline static void copy_half(void) {}
