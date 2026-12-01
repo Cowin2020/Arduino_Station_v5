@@ -170,7 +170,7 @@ namespace Variable {
 			site_code = value;
 		else if (key == "LOCAL_TIMEZONE") {
 			char const *p = value.c_str();
-			unsigned int const n = parse_uint(&p) * 1000;
+			signed int const n = parse_sint(&p) * 1000;
 			if (*p || n <= -24 || n >= 24) {
 				COM::print("WARN: Incorrect local timezone ");
 				COM::println(value);

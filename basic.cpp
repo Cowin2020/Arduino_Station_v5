@@ -23,6 +23,20 @@ unsigned int parse_uint(char const **const next) {
 	}
 }
 
+signed int parse_sint(char const **const next) {
+	bool n = false;
+	for (char const *s = *next; *s; ++s) {
+		char const c = *s;
+		if (c == '+') {}
+		else if (c == '-') n = !n;
+		else {
+			unsigned int const u = parse_uint(&s);
+			*next = s;
+			return n ? -static_cast<signed int>(u) : static_cast<signed int>(u);
+		}
+	}
+}
+
 size_t append_buffer(char *const buffer, char const *const string) {
 	size_t const length = std::strlen(string);
 	std::memcpy(buffer, string, length);
