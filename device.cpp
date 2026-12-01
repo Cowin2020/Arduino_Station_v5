@@ -366,7 +366,7 @@ namespace NTP {
 			};
 			RTC::set(&fulltime);
 			OLED_LOCK(oled_lock);
-			Display::print("NTP updated ");
+			COM::print("NTP updated ");
 			Display::println(String(fulltime));
 			OLED::display();
 		}
