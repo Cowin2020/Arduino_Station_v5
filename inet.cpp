@@ -1,3 +1,5 @@
+#include <mutex>
+
 #include <Arduino.h>
 #include <base64.h>
 #include <HTTPClient.h>
@@ -73,6 +75,7 @@ namespace WIFI {
 	}
 
 	struct upload__result upload(Device const device, SerialNumber const serial, class Data const *const data) {
+		static std::mutex mutex;
 		static char URL[HTTP_UPLOAD_LENGTH];
 		signed int const WiFi_status = WiFi.status();
 		if (WiFi_status != WL_CONNECTED) {
@@ -81,6 +84,7 @@ namespace WIFI {
 			Display::println(status_message(WiFi.status()));
 			return {.upload_success = false};
 		}
+		std::unique_lock<std::mutex> lock{mutex};
 		size_t p = append_buffer(URL, Variable::http_upload_host_path);
 		p = append_buffer(URL, Variable::http_upload_host_path);
 		URL[p++] = '?';
@@ -132,6 +136,7 @@ namespace WIFI {
 			}
 		}
 		signed int const HTTP_status = HTTP_client.GET();
+		lock.unlock();
 		{
 			DISPLAY_LOCK(display_lock);
 			Display::print("HTTP status: ");

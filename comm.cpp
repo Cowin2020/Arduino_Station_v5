@@ -39,6 +39,8 @@ namespace LORA {
 	static std::atomic<Device> current_receiver = 0;
 	static std::atomic<Device> acked_receiver = 0;
 
+	static std::mutex mutex;
+
 	void sleep(void) {
 		LoRa.sleep();
 	}
@@ -160,7 +162,7 @@ namespace LORA {
 			uint8_t tag[CIPHER_TAG_SIZE];
 			cipher.computeTag(tag, sizeof tag);
 
-			DEVICE_LOCK(device_lock);
+			std::lock_guard<std::mutex> lock{mutex};
 			LoRa.beginPacket();
 			LoRa.write(packet_type);
 			LoRa.write(device);
@@ -536,31 +538,26 @@ namespace LORA {
 			DAEMON::Schedule::remove_timer(&alarm);
 		}
 
-		static signed int locked_parse_packet(void) {
-			DEVICE_LOCK(device_lock);
-			return LoRa.parsePacket();
-		}
-
 		void packet(void) {
-			signed int const parse_size = locked_parse_packet();
+			std::unique_lock<std::mutex> lock{mutex};
+			signed int const parse_size = LoRa.parsePacket();
 			if (parse_size < 1) return;
 			size_t const packet_size = static_cast<size_t>(LoRa.available());
 			if (packet_size != static_cast<size_t>(parse_size)) {
-				DISPLAY_LOCK(display_lock);
-				Display::println("ERROR: LORA::Receive::packet LoRa.parsePacker != LoRa.available");
+				COM::println("ERROR: LORA::Receive::packet LoRa.parsePacker != LoRa.available");
 				return;
 			}
 			std::vector<uint8_t> buffer(packet_size);
 			if (LoRa.readBytes(buffer.data(), buffer.size()) != buffer.size()) {
-				DISPLAY_LOCK(display_lock);
-				Display::println("ERROR: LORA::Receive::packet unable read data from LoRa");
+				COM::println("ERROR: LORA::Receive::packet unable read data from LoRa");
 				return;
 			}
+			lock.unlock();
 			RNG.stir(buffer.data(), buffer.size(), buffer.size() << 1);
 			std::thread(decode_thread, buffer).detach();
 			DEBUG_LOCK(debug_lock);
-			Debug::print("DEBUG: LORA::Receive::packet packet_size = ");
-			Debug::println(parse_size);
+			Debug::print("DEBUG: LORA::Receive::packet packet_size=");
+			Debug::println(packet_size);
 			//	Debug::dump("DEBUG: LORA::Receive::packet buffer", buffer.data(), buffer.size());
 		}
 	}

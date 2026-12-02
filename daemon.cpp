@@ -653,12 +653,10 @@ namespace DAEMON {
 					//		Debug::println("DEBUG: DAEMON::Measure loop");
 					//	}
 					if (Sensor::measure(data)) {
-						//	#if defined(ENABLE_COM_OUTPUT)
-						//		{
-						//			OLED_LOCK(oled_lock);
-						//			data->writeln(&Serial);
-						//		}
-						//	#endif
+						#if defined(ENABLE_COM_OUTPUT)
+							Serial.print("Measure: ");
+							data->writeln(&Serial);
+						#endif
 						#if defined(DASHBOARD_INTERVAL) && DASHBOARD_INTERVAL > 0
 							if (Dashboard::data != nullptr)
 								std::memcpy(Dashboard::data, data, Data::total_size);
