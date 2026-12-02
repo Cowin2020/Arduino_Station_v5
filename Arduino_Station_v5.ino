@@ -20,6 +20,7 @@ static bool setup_success;
 
 #if defined(CPU_FREQUENCY)
 	static void set_CPU_frequency(void) {
+		if (Variable::enable_gateway) return;
 		unsigned long int CPU_frequency = CPU_FREQUENCY;
 		if (CPU_frequency < 20)
 			CPU_frequency = 20;
@@ -27,7 +28,7 @@ static bool setup_success;
 			else if (CPU_frequency < 24)
 				CPU_frequency = 24;
 		#endif
-		else if (Variable::enable_gateway && CPU_frequency < 80)
+		else if (CPU_frequency < 80)
 			CPU_frequency = 80;
 		setCpuFrequencyMhz(CPU_frequency);
 	}

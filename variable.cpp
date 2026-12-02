@@ -132,16 +132,25 @@ namespace Variable {
 			if (value == "GATEWAY") {
 				enable_gateway = true;
 				enable_measure = false;
+				enable_sleep = false;
 				device_id = 0;
 			}
 			else if (value == "MEASURE") {
 				enable_gateway = false;
 				enable_measure = true;
+				enable_sleep =
+					#if defined(ENABLE_SLEEP)
+						true
+					#else
+						false
+					#endif
+					;
 				if (!device_id) device_id = UCHAR_MAX;
 			}
 			else if (value == "BOTH") {
 				enable_gateway = true;
 				enable_measure = true;
+				enable_sleep = false;
 				device_id = 0;
 			}
 		}
