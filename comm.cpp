@@ -41,13 +41,15 @@ namespace LORA {
 
 	static std::mutex mutex;
 
-	void sleep(void) {
-		LoRa.sleep();
-	}
+	#if defined(LORA_SLEEP)
+		void sleep(void) {
+			LoRa.sleep();
+		}
 
-	void wake(void) {
-		LoRa.idle();
-	}
+		void wake(void) {
+			LoRa.idle();
+		}
+	#endif
 
 	void confirm_receiver(void) {
 		acked_receiver.store(current_receiver.load());

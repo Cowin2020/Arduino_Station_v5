@@ -11,8 +11,13 @@ namespace LORA {
 	extern void confirm_receiver(void);
 	extern bool next_receiver(void);
 	extern bool initialize(void);
-	extern void sleep(void);
-	extern void wake(void);
+	#if defined(LORA_SLEEP)
+		extern void sleep(void);
+		extern void wake(void);
+	#else
+		inline static void sleep(void) {}
+		inline static void wake(void) {}
+	#endif
 	namespace Send {
 		extern void TIME(bool repeating, struct FullTime const *fulltime);
 		extern void ASKTIME(bool repeating, Device terminal_device);

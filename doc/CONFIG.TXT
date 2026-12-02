@@ -426,6 +426,14 @@ Go to sleep mode when it is not sending or measuring data
 
 Type: defined or undefined
 
+LORA_SLEEP
+----------
+
+Put LoRa chip into sleep mode when device sleep
+
+Type: defined or undefined
+
+
 CPU_FREQUENCY
 -------------
 

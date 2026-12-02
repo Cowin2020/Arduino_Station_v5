@@ -141,6 +141,7 @@
 /* Power saving */
 #if !defined(ENABLE_GATEWAY)
 	#define ENABLE_SLEEP
+	#define LORA_SLEEP
 	#define CPU_FREQUENCY 24 /* MHz */ /* MUST: >= 20MHz for LoRa, >= 24MHz for OLED, and >= 80MHz for WiFi */
 #endif
 
