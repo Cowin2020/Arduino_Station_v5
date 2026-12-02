@@ -79,7 +79,7 @@ namespace WIFI {
 		static char URL[HTTP_UPLOAD_LENGTH];
 		signed int const WiFi_status = WiFi.status();
 		if (WiFi_status != WL_CONNECTED) {
-			DISPLAY_LOCK(display_lock);
+			DISPLAY_LOCK;
 			Display::print("No WiFi: ");
 			Display::println(status_message(WiFi.status()));
 			return {.upload_success = false};
@@ -109,7 +109,7 @@ namespace WIFI {
 		for (unsigned int sensor = 1; sensor < num_of_sensors; ++sensor)
 			p += build_URL_querystring(URL + p, data, static_cast<enum Setting::sensor>(sensor));
 		{
-			OLED_LOCK(oled_lock);
+			OLED_LOCK;
 			COM::print("Upload to ");
 			COM::println(URL);
 		}
@@ -138,7 +138,7 @@ namespace WIFI {
 		signed int const HTTP_status = HTTP_client.GET();
 		lock.unlock();
 		{
-			DISPLAY_LOCK(display_lock);
+			DISPLAY_LOCK;
 			Display::print("HTTP status: ");
 			Display::println(HTTP_status);
 		}

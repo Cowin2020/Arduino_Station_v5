@@ -106,7 +106,7 @@ namespace SDCard {
 
 		bool clean_up(void) {
 			if (!Variable::enable_measure) return false;
-			DEVICE_LOCK(device_lock);
+			DEVICE_LOCK;
 			Display::println("Cleaning up data file");
 			OLED::display();
 			COM::flush();
@@ -160,7 +160,7 @@ namespace SDCard {
 
 		void add_data(class Data const *const data) {
 			if (!Variable::enable_measure) return;
-			DEVICE_LOCK(device_lock);
+			DEVICE_LOCK;
 			class File data_file = SD.open(data_file_path, "a");
 			if (!data_file)
 				Display::println("Cannot open data file");
@@ -215,7 +215,7 @@ namespace SDCard {
 
 		bool read_data(class Data *const data) {
 			if (!Variable::enable_measure) return false;
-			DEVICE_LOCK(device_lock);
+			DEVICE_LOCK;
 			class File file = SD.open(DATA_FILE_PATH, "r+", true);
 			if (!file) {
 				COM::println("ERROR: SDCard::read_data failed to open data file");
@@ -255,7 +255,7 @@ namespace SDCard {
 
 		void next_data(void) {
 			{
-				DEBUG_LOCK(debug_lock);
+				DEBUG_LOCK;
 				Debug::print("DEBUG: SDCard::next_data current_position=");
 				Debug::print(current_position);
 				Debug::print(" next_position=");
@@ -264,7 +264,7 @@ namespace SDCard {
 			}
 			if (!Variable::enable_measure) return;
 			if (current_position == next_position) return;
-			DEVICE_LOCK(device_lock);
+			DEVICE_LOCK;
 			class File file = SD.open(DATA_FILE_PATH, "r+", true);
 			if (!file) {
 				COM::println("ERROR: SDCard::next_data failed to open data file");

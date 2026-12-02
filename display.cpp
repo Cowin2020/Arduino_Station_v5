@@ -48,18 +48,18 @@ namespace OLED {
 	Adafruit_SSD1306 SSD1306(OLED_WIDTH, OLED_HEIGHT);
 
 	void turn_on(void) {
-		OLED_LOCK(oled_lock);
+		OLED_LOCK;
 		SSD1306.ssd1306_command(SSD1306_DISPLAYON);
 	}
 
 	void turn_off(void) {
-		OLED_LOCK(oled_lock);
+		OLED_LOCK;
 		SSD1306.ssd1306_command(SSD1306_DISPLAYOFF);
 	}
 
 	void initialize(void) {
 		#if defined(ENABLE_OLED_OUTPUT)
-			OLED_LOCK(oled_lock);
+			OLED_LOCK;
 			SSD1306.begin(SSD1306_SWITCHCAPVCC, OLED_I2C_ADDR);
 			SSD1306.setRotation(OLED_ROTATION);
 			SSD1306.invertDisplay(false);
@@ -69,7 +69,7 @@ namespace OLED {
 			SSD1306.display();
 			SSD1306.setCursor(0, 0);
 		#else
-			OLED_LOCK(oled_lock);
+			OLED_LOCK;
 			std::lock_guard<std::mutex> lock(mutex);
 			SSD1306.begin(SSD1306_SWITCHCAPVCC, OLED_I2C_ADDR);
 			turn_off();
@@ -78,7 +78,7 @@ namespace OLED {
 
 	#if defined(ENABLE_OLED_OUTPUT)
 		void large_font(void) {
-			OLED_LOCK(oled_lock);
+			OLED_LOCK;
 			SSD1306.setFont(&FreeMono9pt7b);
 		}
 
@@ -93,7 +93,7 @@ namespace OLED {
 					if (!switched_off) {
 						switched_off = true;
 						OLED::turn_off();
-						DEBUG_LOCK(debug_lock);
+						DEBUG_LOCK;
 						Debug::println("DEBUG: OLED switch off");
 					}
 					return false;
@@ -102,7 +102,7 @@ namespace OLED {
 					if (switched_off) {
 						switched_off = false;
 						OLED::turn_on();
-						DEBUG_LOCK(debug_lock);
+						DEBUG_LOCK;
 						Debug::println("DEBUG: OLED switch on");
 					}
 					return true;
@@ -140,7 +140,7 @@ namespace OLED {
 #if !defined(NDEBUG)
 	namespace Debug {
 		void print_thread(char const *const message) {
-			DEBUG_LOCK(debug_lock);
+			DEBUG_LOCK;
 			Debug::print(message);
 			Debug::print(" core=");
 			Debug::print(xPortGetCoreID());

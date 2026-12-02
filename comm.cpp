@@ -89,13 +89,13 @@ namespace LORA {
 		}
 
 		if (!LoRa.begin(LORA_BAND)) {
-			DISPLAY_LOCK(display_lock);
+			DISPLAY_LOCK;
 			Display::println("LoRa uninitialized");
 			return false;
 		}
 
 		LoRa.enableCrc();
-		DISPLAY_LOCK(display_lock);
+		DISPLAY_LOCK;
 		Display::println("LoRa initialized");
 
 		#if defined(ENABLE_COM_OUTPUT)
@@ -120,7 +120,7 @@ namespace LORA {
 			size_t const size)
 		{
 			{
-				DEBUG_LOCK(debug_lock);
+				DEBUG_LOCK;
 				Debug::print("DEBUG: LORA::Send::packet ");
 				Debug::print(packet_type);
 				Debug::print(' ');
@@ -133,12 +133,12 @@ namespace LORA {
 			AuthCipher cipher;
 			if (!cipher.setKey(reinterpret_cast<uint8_t const *>(Variable::secret_key), sizeof Variable::secret_key)) {
 				{
-					COM_LOCK(com_lock);
+					COM_LOCK;
 					COM::print("LoRa ");
 					COM::print(message);
 					COM::println(": unable to set key");
 				}
-				OLED_LOCK(oled_lock);
+				OLED_LOCK;
 				OLED::println("Unable to set key");
 				return false;
 			}
@@ -147,12 +147,12 @@ namespace LORA {
 			RNG.rand(nonce, sizeof nonce);
 			if (!cipher.setIV(nonce, sizeof nonce)) {
 				{
-					COM_LOCK(com_lock);
+					COM_LOCK;
 					COM::print("LoRa ");
 					COM::print(message);
 					COM::println(": unable to set nonce");
 				}
-				OLED_LOCK(oled_lock);
+				OLED_LOCK;
 				OLED::println("Unable to set nonce");
 				return false;
 			}
@@ -170,6 +170,8 @@ namespace LORA {
 			LoRa.write(ciphertext.data(), ciphertext.size());
 			LoRa.write(tag, sizeof tag);
 			LoRa.endPacket();
+			//	DEBUG_LOCK;
+			//	Debug::println("DEBUG: LORA::Send::packet done");
 			return true;
 		}
 
@@ -185,7 +187,7 @@ namespace LORA {
 
 		void SEND(SerialNumber const serial, class Data const *const data) {
 			{
-				DEBUG_LOCK(debug_lock);
+				DEBUG_LOCK;
 				#if !defined(NDEBUG) && defined(ENABLE_COM_OUTPUT)
 					Debug::print("DEBUG: LORA::Send::SEND ");
 					data->writeln(&Serial);
@@ -222,14 +224,14 @@ namespace LORA {
 		static void ASKTIME(Device const receiver, std::vector<uint8_t> const &content) {
 			if (receiver != Variable::device_id) return;
 			if (content.size() != sizeof (Device)) {
-				COM_LOCK(com_lock);
+				COM_LOCK;
 				COM::print("WARN: LoRa ASKTIME: incorrect packet size: ");
 				COM::println(content.size());
 				return;
 			}
 			Device const sender = *reinterpret_cast<Device const *>(content.data());
 			{
-				DEBUG_LOCK(debug_lock);
+				DEBUG_LOCK;
 				Debug::print("DEBUG: LORA::Receive::ASKTIME ");
 				Debug::println(sender);
 			}
@@ -249,7 +251,7 @@ namespace LORA {
 				+ Data::total_size;     /* data */
 			if (Variable::enable_gateway) {
 				if (!(content.size() >= minimal_content_size)) {
-					COM_LOCK(com_lock);
+					COM_LOCK;
 					COM::print("WARN: LoRa SEND: incorrect packet size: ");
 					COM::println(content.size());
 					return;
@@ -258,7 +260,7 @@ namespace LORA {
 				size_t routers_length = sizeof (Device);
 				for (;;) {
 					if (routers_length >= content.size()) {
-						COM_LOCK(com_lock);
+						COM_LOCK;
 						COM::println("WARN: LoRa SEND: incorrect router list");
 						return;
 					}
@@ -275,7 +277,7 @@ namespace LORA {
 					+ routers_length * sizeof (Device)
 					- sizeof (Device);
 				if (content.size() != excat_content_size) {
-					COM_LOCK(com_lock);
+					COM_LOCK;
 					COM::print("WARN: LoRa SEND: incorrect packet size or router list: ");
 					COM::print(content.size());
 					COM::print(" / ");
@@ -296,7 +298,7 @@ namespace LORA {
 				class Data const *const data = reinterpret_cast<class Data *>(memory);
 				std::memcpy(memory, content.data() + overhead_size, Data::total_size);
 				{
-					DISPLAY_LOCK(display_lock);
+					DISPLAY_LOCK;
 					OLED::clear();
 					Display::print("Receive ");
 					Display::print(device);
@@ -308,7 +310,7 @@ namespace LORA {
 
 				class WIFI::upload__result const upload_result = WIFI::upload(device, serial, data);
 				{
-					OLED_LOCK(oled_lock);
+					OLED_LOCK;
 					OLED::display();
 				}
 				if (!upload_result.upload_success) return;
@@ -325,7 +327,7 @@ namespace LORA {
 			}
 			else {
 				if (!(content.size() >= minimal_content_size)) {
-					COM_LOCK(com_lock);
+					COM_LOCK;
 					COM::print("WARN: LoRa SEND: incorrect packet size: ");
 					COM::println(content.size());
 					return;
@@ -349,7 +351,7 @@ namespace LORA {
 				+ sizeof (SerialNumber); /* serial code */
 			size_t const content_size = content.size();
 			if (!(content_size >= minimal_content_size)) {
-				COM_LOCK(com_lock);
+				COM_LOCK;
 				COM::print("WARN: LoRa ACK: incorrect packet size: ");
 				COM::println(content_size);
 				return;
@@ -361,7 +363,7 @@ namespace LORA {
 			Device const router0 = *reinterpret_cast<Device const *>(content.data() + sizeof (Device));
 			if (Variable::device_id == terminal) {
 				if (Variable::device_id != router0) {
-					COM_LOCK(com_lock);
+					COM_LOCK;
 					COM::print("WARN: LoRa ACK: dirty router list");
 					return;
 				}
@@ -372,7 +374,7 @@ namespace LORA {
 						+ 2 * sizeof (Device)
 					);
 				{
-					DEBUG_LOCK(debug_lock);
+					DEBUG_LOCK;
 					Debug::print("DEBUG: LORA::Receive::ACK serial=");
 					Debug::println(serial);
 				}
@@ -392,7 +394,7 @@ namespace LORA {
 				size_t const Device2 = 2 * sizeof (Device);
 				Device const router1 = *reinterpret_cast<Device const *>(content.data() + Device2);
 				{
-					DEBUG_LOCK(debug_lock);
+					DEBUG_LOCK;
 					Debug::print("DEBUG: LORA::Receive::ACK router=");
 					Debug::print(router1);
 					Debug::print(" terminal=");
@@ -412,7 +414,7 @@ namespace LORA {
 				+ CIPHER_IV_LENGTH
 				+ CIPHER_TAG_SIZE;
 			if (packet.size() < overhead_size) {
-				DEBUG_LOCK(debug_lock);
+				DEBUG_LOCK;
 				Debug::print("DEBUG: LORA::Receive::decode packet too short ");
 				Debug::println(packet.size());
 				return;
@@ -425,12 +427,12 @@ namespace LORA {
 			uint8_t const *const ciphertext = nonce + CIPHER_IV_LENGTH;
 			uint8_t const *const tag = ciphertext + content_size;
 			if (!((char *)packet.data() + sizeof (PacketType) + sizeof (Device) == (char *)nonce)) {
-				DEBUG_LOCK(debug_lock);
+				DEBUG_LOCK;
 				Debug::println("DEBUG: LORA::Receive::decode incorrect nonce position");
 				return;
 			}
 			if (!((char *)packet.data() + packet.size() == (char *)tag + CIPHER_TAG_SIZE)) {
-				DEBUG_LOCK(debug_lock);
+				DEBUG_LOCK;
 				Debug::println("DEBUG: LORA::Receive::decode incorrect content size");
 				return;
 			}
@@ -442,7 +444,7 @@ namespace LORA {
 				case PACKET_ACK:
 					break;
 				default:
-					DEBUG_LOCK(debug_lock);
+					DEBUG_LOCK;
 					Debug::print("DEBUG: LORA::Receive::decode unknown packet type ");
 					Debug::println(*packet_type);
 					return;
@@ -452,36 +454,36 @@ namespace LORA {
 			std::vector<uint8_t> cleantext(content_size);
 			if (!cipher.setKey(reinterpret_cast<uint8_t const *>(Variable::secret_key), sizeof Variable::secret_key)) {
 				{
-					COM_LOCK(com_lock);
+					COM_LOCK;
 					COM::print("ERROR: LORA::Receive::decode ");
 					COM::print(*packet_type);
 					COM::println(" fail to set cipher key");
 				}
-				OLED_LOCK(oled_lock);
+				OLED_LOCK;
 				OLED::println(String("LoRa ") + *packet_type + ": fail to set cipher key");
 				return;
 			}
 			if (!cipher.setIV(nonce, CIPHER_IV_LENGTH)) {
 				{
-					COM_LOCK(com_lock);
+					COM_LOCK;
 					COM::print("ERROR: LORA::Receive::decode ");
 					COM::print(*packet_type);
 					COM::println(" fail to set cipher nonce");
 				}
-				OLED_LOCK(oled_lock);
+				OLED_LOCK;
 				OLED::println(String("LoRa ") + *packet_type + ": fail to set cipher nonce");
 				return;
 			}
 			cipher.decrypt(cleantext.data(), ciphertext, content_size);
 			if (!cipher.checkTag(tag, sizeof tag)) {
-				DEBUG_LOCK(debug_lock);
+				DEBUG_LOCK;
 				Debug::print("DEBUG: LORA::Receive::decode ");
 				Debug::print(*packet_type);
 				Debug::println(" invalid cipher tag");
 				return;
 			}
 			{
-				DEBUG_LOCK(debug_lock);
+				DEBUG_LOCK;
 				Debug::print("DEBUG: LORA::Receive::decode ");
 				Debug::print(*packet_type);
 				Debug::print(' ');
@@ -493,33 +495,34 @@ namespace LORA {
 			switch (*packet_type) {
 			case PACKET_TIME:
 				{
-					DEBUG_LOCK(debug_lock);
+					DEBUG_LOCK;
 					Debug::println("DEBUG: LORA::Receive::packet TIME");
 				}
 				TIME(*device, cleantext);
 				break;
 			case PACKET_ASKTIME:
 				{
-					DEBUG_LOCK(debug_lock);
+					DEBUG_LOCK;
 					Debug::println("DEBUG: LORA::Receive::packet ASKTIME");
 				}
 				ASKTIME(*device, cleantext);
 				break;
 			case PACKET_SEND:
 				{
-					DEBUG_LOCK(debug_lock);
+					DEBUG_LOCK;
 					Debug::println("DEBUG: LORA::Receive::packet SEND");
 				}
 				SEND(*device, cleantext);
 				break;
 			case PACKET_ACK:
 				{
-					DEBUG_LOCK(debug_lock);
+					DEBUG_LOCK;
 					Debug::println("DEBUG: LORA::Receive::packet ACK");
 				}
 				ACK(*device, cleantext);
 				break;
 			default:
+				COM_LOCK;
 				COM::print("ERROR: incorrect LoRa packet type: ");
 				COM::println(*packet_type);
 			}
@@ -532,7 +535,7 @@ namespace LORA {
 				decode(packet);
 			}
 			catch (...) {
-				COM_LOCK(com_lock);
+				COM_LOCK;
 				COM::println("ERROR: exception thrown from LoRa packet decode");
 			}
 			DAEMON::Schedule::remove_timer(&alarm);
@@ -542,22 +545,27 @@ namespace LORA {
 			std::unique_lock<std::mutex> lock{mutex};
 			signed int const parse_size = LoRa.parsePacket();
 			if (parse_size < 1) return;
+			{
+				DEBUG_LOCK;
+				Debug::print("DEBUG: LORA::Receive::packet size=");
+				Debug::println(parse_size);
+			}
 			size_t const packet_size = static_cast<size_t>(LoRa.available());
 			if (packet_size != static_cast<size_t>(parse_size)) {
+				COM_LOCK;
 				COM::println("ERROR: LORA::Receive::packet LoRa.parsePacker != LoRa.available");
 				return;
 			}
 			std::vector<uint8_t> buffer(packet_size);
 			if (LoRa.readBytes(buffer.data(), buffer.size()) != buffer.size()) {
+				COM_LOCK;
 				COM::println("ERROR: LORA::Receive::packet unable read data from LoRa");
 				return;
 			}
 			lock.unlock();
 			RNG.stir(buffer.data(), buffer.size(), buffer.size() << 1);
 			std::thread(decode_thread, buffer).detach();
-			DEBUG_LOCK(debug_lock);
-			Debug::print("DEBUG: LORA::Receive::packet packet_size=");
-			Debug::println(packet_size);
+			//	DEBUG_LOCK;
 			//	Debug::dump("DEBUG: LORA::Receive::packet buffer", buffer.data(), buffer.size());
 		}
 	}

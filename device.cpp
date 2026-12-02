@@ -64,6 +64,7 @@
 /* ************************************************************************** */
 
 std::mutex device_mutex;
+std::mutex serial_mutex;
 
 inline static void OLED_space_or_newline(void) {
 	#if defined(OLED_HORIZONAL) && !defined(LARGE_FONT)
@@ -249,13 +250,13 @@ namespace Setting {
 
 		bool initialize(void) {
 			if (!external_clock.begin()) {
-				OLED_LOCK(oled_lock);
+				OLED_LOCK;
 				Display::println("Clock not found");
 				return false;
 			}
 			#if defined(ENABLE_CLOCK_DS1307)
 				if (!external_clock.isrunning()) {
-					DEVICE_LOCK(device_lock);
+					DEVICE_LOCK;
 					Display::println("DS1307 not running");
 					return false;
 				}
@@ -365,7 +366,7 @@ namespace NTP {
 				.second = (unsigned char)time.tm_sec
 			};
 			RTC::set(&fulltime);
-			OLED_LOCK(oled_lock);
+			OLED_LOCK;
 			COM::print("NTP updated ");
 			Display::println(String(fulltime));
 			OLED::display();
@@ -631,7 +632,7 @@ namespace Sensor {
 	bool initialize(void) {
 		if (!RTC::initialize()) return false;
 		if (!Variable::enable_measure) return true;
-		DEVICE_LOCK(device_lock);
+		DEVICE_LOCK;
 
 		enum Setting::battery const type =
 			static_cast<enum Setting::battery>(
@@ -736,7 +737,7 @@ namespace Sensor {
 	}
 
 	bool measure(class Data *const data) {
-		DEVICE_LOCK(device_lock);
+		DEVICE_LOCK;
 		if (!RTC::now(data->get_time()))
 			return false;
 

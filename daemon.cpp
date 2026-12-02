@@ -141,7 +141,7 @@ namespace DAEMON {
 					struct Timer *timer = &timer_list[i];
 					//	#if !defined(NDEBUG) && defined(ENABLE_COM_OUTPUT)
 					//		{
-					//			DEBUG_LOCK(debug_lock);
+					//			DEBUG_LOCK;
 					//			COM::print("DEBUG: wake_timer timer=");
 					//			timer->writeln(&Serial);
 					//		}
@@ -156,7 +156,7 @@ namespace DAEMON {
 		*/
 		static void sleep(struct Alarm *const timer_alarm, Millisecond const duration) {
 			{
-				DEBUG_LOCK(debug_lock);
+				DEBUG_LOCK;
 				Debug::print("DEBUG: DAEMON::Schedule sleep duration=");
 				Debug::println(duration);
 			}
@@ -197,7 +197,7 @@ namespace DAEMON {
 			for (;;)
 				try {
 					//	{
-					//		DEBUG_LOCK(debug_lock);
+					//		DEBUG_LOCK;
 					//		Debug::println("DEBUG: DAEMON::Schedule loop");
 					//	}
 					alarm.wake.store(false);
@@ -227,7 +227,7 @@ namespace DAEMON {
 					if (!awake && soonest != nullptr) {
 						Millisecond duration = soonest->start + soonest->duration - now;
 						if (duration > Variable::measure_interval + DASHBOARD_INTERVAL + SEND_INTERVAL) {
-							DEBUG_LOCK(debug_lock);
+							DEBUG_LOCK;
 							Debug::print("DEBUG: DAEMON::Schedule::loop great sleep ");
 							Debug::print(duration);
 							Debug::println("ms");
@@ -235,14 +235,14 @@ namespace DAEMON {
 						}
 						if (Variable::enable_sleep && !Variable::enable_gateway && !sleepless && duration > SLEEP_MARGIN) {
 							{
-								DEBUG_LOCK(debug_lock);
+								DEBUG_LOCK;
 								Debug::print("DEBUG: DAEMON::Schedule::loop sleep ");
 								Debug::print(duration);
 								Debug::println("ms");
 								Debug::flush();
 							}
 							{
-								DEVICE_LOCK(device_lock);
+								DEVICE_LOCK;
 								LORA::sleep();
 								esp_sleep_enable_timer_wakeup(1000 * (duration - SLEEP_MARGIN));
 								esp_light_sleep_start();
@@ -255,7 +255,7 @@ namespace DAEMON {
 					}
 					else {
 						{
-							DEBUG_LOCK(debug_lock);
+							DEBUG_LOCK;
 							Debug::println("DEBUG: DAEMON::Schedule::loop wait");
 						}
 						std::unique_lock<std::mutex> lock(alarm.mutex);
@@ -313,7 +313,7 @@ namespace DAEMON {
 			for (;;)
 				try {
 					//	{
-					//		DEBUG_LOCK(debug_lock);
+					//		DEBUG_LOCK;
 					//		Debug::println("DEBUG: DAEMON::Time loop");
 					//	}
 					struct FullTime fulltime;
@@ -321,7 +321,7 @@ namespace DAEMON {
 						RTC::set(&fulltime);
 						LORA::Send::TIME(false, &fulltime);
 
-						OLED_LOCK(oled_lock);
+						OLED_LOCK;
 						OLED::clear();
 						Display::print("Synchronize: ");
 						Display::println(String(fulltime));
@@ -354,7 +354,7 @@ namespace DAEMON {
 			for (;;)
 				try {
 					//	{
-					//		DEBUG_LOCK(debug_lock);
+					//		DEBUG_LOCK;
 					//		Debug::println("DEBUG: DAEMON::AskTime loop");
 					//	}
 					LORA::Send::ASKTIME(false, Variable::device_id);
@@ -457,12 +457,12 @@ namespace DAEMON {
 					if (upload_result.update_configuration)
 						upload_result.configuration.apply();
 					#if defined(DASHBOARD_INTERVAL) && DASHBOARD_INTERVAL > 0
-						OLED_LOCK(oled_lock);
+						OLED_LOCK;
 						OLED::draw_received();
 					#endif
 				}
 				else {
-					COM_LOCK(com_lock);
+					COM_LOCK;
 					COM::print("HTTP unable to send data: time=");
 					COM::println(data->get_time()->to_UTC_string());
 				}
@@ -478,7 +478,7 @@ namespace DAEMON {
 						break;
 					}
 					{
-						DEBUG_LOCK(debug_lock);
+						DEBUG_LOCK;
 						Debug::print("DEBUG: DAEMON::Push::send_data t=");
 						Debug::println(t);
 					}
@@ -498,7 +498,7 @@ namespace DAEMON {
 		*/
 		void ack(SerialNumber const serial) {
 			acked_serial.store(serial);
-			OLED_LOCK(oled_lock);
+			OLED_LOCK;
 			OLED::draw_received();
 		}
 
@@ -509,7 +509,7 @@ namespace DAEMON {
 			for (;;)
 				try {
 					//	{
-					//		DEBUG_LOCK(debug_lock);
+					//		DEBUG_LOCK;
 					//		Debug::println("DEBUG: DAEMON::Push loop");
 					//	}
 					char memory[Data::total_size];
@@ -518,7 +518,7 @@ namespace DAEMON {
 						send_success.store(false);
 						send_data(data);
 						{
-							DEBUG_LOCK(debug_lock);
+							DEBUG_LOCK;
 							Debug::print("DEBUG: DAEMON::Push::loop send_success=");
 							Debug::println((int)send_success.load());
 						}
@@ -555,7 +555,7 @@ namespace DAEMON {
 				for (;;)
 					try {
 						//	{
-						//		DEBUG_LOCK(debug_lock);
+						//		DEBUG_LOCK;
 						//		Debug::println("DEBUG: DAEMON::CleanLog loop");
 						//	}
 						Schedule::sleep(&alarm, CLEANLOG_INTERVAL);
@@ -576,7 +576,7 @@ namespace DAEMON {
 		static class Data *data = nullptr;
 
 		static void show(void) {
-			OLED_LOCK(oled_lock);
+			OLED_LOCK;
 			OLED::clear();
 			OLED::print("Dev");
 			#if !defined(LARGE_FONT)
@@ -601,7 +601,7 @@ namespace DAEMON {
 				for (;;)
 					try {
 						//	{
-						//		DEBUG_LOCK(debug_lock);
+						//		DEBUG_LOCK;
 						//		Debug::println("DEBUG: DAEMON::Dashboard loop");
 						//	}
 						if (OLED::check_switch()) {
@@ -613,11 +613,11 @@ namespace DAEMON {
 						}
 					}
 					catch (...) {
-						COM_LOCK(com_lock);
+						COM_LOCK;
 						COM::println("ERROR: DAEMON::Dashboard::loop exception thrown");
 					}
 			#else
-				COM_LOCK(com_lock);
+				COM_LOCK;
 				Display::println("ERROR: DAEMON::Dashboard::loop is executed");
 			#endif
 		}
@@ -631,7 +631,7 @@ namespace DAEMON {
 
 		static void print_data(class Data const *const data) {
 			if (OLED::check_switch()) {
-				OLED_LOCK(oled_lock);
+				OLED_LOCK;
 				OLED::clear();
 				Display::print("Device ");
 				Display::println(Variable::device_id);
@@ -649,7 +649,7 @@ namespace DAEMON {
 			for (;;)
 				try {
 					//	{
-					//		DEBUG_LOCK(debug_lock);
+					//		DEBUG_LOCK;
 					//		Debug::println("DEBUG: DAEMON::Measure loop");
 					//	}
 					if (Sensor::measure(data)) {

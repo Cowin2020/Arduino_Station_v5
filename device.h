@@ -14,31 +14,32 @@
 /* ************************************************************************** */
 
 extern std::mutex device_mutex;
+extern std::mutex serial_mutex;
 
-#define DEVICE_LOCK(VARIABLE) std::lock_guard<std::mutex> VARIALBE{device_mutex}
+#define DEVICE_LOCK std::lock_guard<std::mutex> DEVICE_LOCK__variable{device_mutex}
 
 #if defined(ENABLE_COM_OUTPUT)
-	#define COM_LOCK(VARIABLE) DEVICE_LOCK(VARIABLE)
+	#define COM_LOCK std::lock_guard<std::mutex> COM_LOCK__variable{serial_mutex}
 #else
-	#define COM_LOCK(VARIABLE)
+	#define COM_LOCK
 #endif
 
 #if defined(ENABLE_OLED_OUTPUT)
-	#define OLED_LOCK(VARIABLE) DEVICE_LOCK(VARIABLE)
+	#define OLED_LOCK DEVICE_LOCK
 #else
-	#define OLED_LOCK(VARIABLE)
+	#define OLED_LOCK
 #endif
 
 #if defined(ENABLE_COM_OUTPUT) || defined(ENABLE_OLED_OUTPUT)
-	#define DISPLAY_LOCK(VARIABLE) DEVICE_LOCK(VARIABLE)
+	#define DISPLAY_LOCK COM_LOCK; DEVICE_LOCK
 #else
-	#define DISPLAY_LOCK(VARIABLE)
+	#define DISPLAY_LOCK
 #endif
 
 #if defined(NDEBUG)
-	#define DEBUG_LOCK(VARIABLE)
+	#define DEBUG_LOCK
 #else
-	#define DEBUG_LOCK(VARIABLE) COM_LOCK(VARIABLE)
+	#define DEBUG_LOCK COM_LOCK
 #endif
 
 namespace Setting {
