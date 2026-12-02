@@ -234,8 +234,8 @@ namespace Debug {
 	inline static void dump(
 		[[maybe_unused]] char const *const label,
 		[[maybe_unused]] void const *const memory,
-		[[maybe_unused]] size_t const size
-	) {
+		[[maybe_unused]] size_t const size)
+	{
 		#if !defined(NDEBUG)
 			COM::dump(label, memory, size);
 		#endif

@@ -172,8 +172,9 @@ namespace LORA {
 			LoRa.write(ciphertext.data(), ciphertext.size());
 			LoRa.write(tag, sizeof tag);
 			LoRa.endPacket();
-			//	DEBUG_LOCK;
-			//	Debug::println("DEBUG: LORA::Send::packet done");
+			DEBUG_LOCK;
+			Debug::dump("DEBUG: LORA::Send::packet done ", ciphertext.data(), ciphertext.size());
+			Debug::flush();
 			return true;
 		}
 
