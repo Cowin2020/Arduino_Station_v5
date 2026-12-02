@@ -50,7 +50,6 @@
 #define HTTP_AUTHORIZATION_USER "username for upload"
 #define HTTP_AUTHORIZATION_PASS "password for upload"
 #define HTTP_RESPONE_SIZE 256
-#define HTTP_UPLOAD_LENGTH 512
 #define SITE_CODE "0"
 #define HTTP_UPLOAD_HOST_PATH "http://www.example.com/path/to/upload"
 #define HTTP_UPLOAD_QUERY "some=extra&key=value&"

@@ -213,13 +213,6 @@ Milliseconds to (re)synchronize with network clock
 
 Type: natural number
 
-HTTP_UPLOAD_LENGTH
-------------------
-
-Maximum length of HTTP URL string
-
-Type: natural number
-
 HTTP_AUTHORIZATION_TYPE, HTTP_AUTHORIZATION_USER, HTTP_AUTHORIZATION_PASS
 -------------------------------------------------------------------------
 

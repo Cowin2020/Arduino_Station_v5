@@ -55,28 +55,25 @@ namespace WIFI {
 		return WiFi.status() == WL_CONNECTED;
 	}
 
-	size_t build_URL_querystring(char *const buffer, class Data const *const data, enum Setting::sensor const sensor) {
-		if (!Setting::active_sensor(sensor).has_value()) return 0;
+	void build_URL_querystring(String *const buffer, class Data const *const data, enum Setting::sensor const sensor) {
+		if (!Setting::active_sensor(sensor).has_value()) return;
 		char const *const *name = upload_names[static_cast<size_t>(sensor)];
 		void const *value = data->device_pointer<void const>(sensor);
 		Setting::SensorField const *field = Setting::sensor_fields[static_cast<size_t>(sensor)];
 		size_t p = 0;
 		while (field->access.size) {
-			buffer[p++] = '&';
-			p += append_buffer(buffer + p, *name);
-			buffer[p++] = '=';
-			p += append_buffer(buffer + p, field->access.write(value));
+			buffer->concat('&');
+			buffer->concat(*name);
+			buffer->concat('=');
+			buffer->concat(field->access.write(value));
 			++name;
 			value = pointer_offset<void const, void const>(value, field->access.size);
 			++field;
 		}
-		buffer[p] = '\0';
-		return p;
 	}
 
 	struct upload__result upload(Device const device, SerialNumber const serial, class Data const *const data) {
 		static std::mutex mutex;
-		static char URL[HTTP_UPLOAD_LENGTH];
 		signed int const WiFi_status = WiFi.status();
 		if (WiFi_status != WL_CONNECTED) {
 			DISPLAY_LOCK;
@@ -85,29 +82,28 @@ namespace WIFI {
 			return {.upload_success = false};
 		}
 		std::unique_lock<std::mutex> lock{mutex};
-		size_t p = append_buffer(URL, Variable::http_upload_host_path);
-		p = append_buffer(URL, Variable::http_upload_host_path);
-		URL[p++] = '?';
-		size_t const query = p;
-		p += append_buffer(URL + p, Variable::http_upload_query);
-		p += append_buffer(URL + p, Variable::http_upload_field_site);
-		URL[p++] = '=';
-		p += append_buffer(URL + p, Variable::site_code);
-		URL[p++] = '&';
-		p += append_buffer(URL + p, Variable::http_upload_field_device);
-		URL[p++] = '=';
-		p += append_buffer(URL + p, String(device));
-		URL[p++] = '&';
-		p += append_buffer(URL + p, Variable::http_upload_field_serial);
-		URL[p++] = '=';
-		p += append_buffer(URL + p, String(serial));
-		URL[p++] = '&';
-		p += append_buffer(URL + p, Variable::http_upload_field_time);
-		URL[p++] = '=';
-		p += append_buffer(URL + p, data->get_time()->to_UTC_string());
+		String URL(Variable::http_upload_host_path);
+		URL.concat('?');
+		size_t const query = URL.length();
+		URL.concat(Variable::http_upload_query);
+		URL.concat(Variable::http_upload_field_site);
+		URL.concat('=');
+		URL.concat(Variable::site_code);
+		URL.concat('&');
+		URL.concat(Variable::http_upload_field_device);
+		URL.concat('=');
+		URL.concat(String(device));
+		URL.concat('&');
+		URL.concat(Variable::http_upload_field_serial);
+		URL.concat('=');
+		URL.concat(String(serial));
+		URL.concat('&');
+		URL.concat(Variable::http_upload_field_time);
+		URL.concat('=');
+		URL.concat(data->get_time()->to_UTC_string());
 		unsigned int const num_of_sensors = static_cast<unsigned int>(Setting::sensor::num_of_sensors);
 		for (unsigned int sensor = 1; sensor < num_of_sensors; ++sensor)
-			p += build_URL_querystring(URL + p, data, static_cast<enum Setting::sensor>(sensor));
+			build_URL_querystring(&URL, data, static_cast<enum Setting::sensor>(sensor));
 		{
 			OLED_LOCK;
 			COM::print("Upload to ");
@@ -119,7 +115,7 @@ namespace WIFI {
 			if (Variable::http_authorization_user.length()) {
 				SHA256 sha256;
 				sha256.update(Variable::http_authorization_user.c_str(), Variable::http_authorization_user.length());
-				sha256.update(URL + query, p - query);
+				sha256.update(URL.c_str() + query, URL.length() - query);
 				sha256.update(Variable::http_authorization_user.c_str(), Variable::http_authorization_user.length());
 				char hash[sha256.hashSize()];
 				sha256.finalize(hash, sizeof hash);

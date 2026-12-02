@@ -37,18 +37,6 @@ signed int parse_sint(char const **const next) {
 	}
 }
 
-size_t append_buffer(char *const buffer, char const *const string) {
-	size_t const length = std::strlen(string);
-	std::memcpy(buffer, string, length + 1);
-	return length;
-}
-
-size_t append_buffer(char *const buffer, class String const &string) {
-	size_t const length = string.length();
-	std::memcpy(buffer, string.c_str(), length + 1);
-	return length;
-}
-
 String FullTime::to_UTC_string(void) const {
 	char buffer[24];
 	snprintf(
