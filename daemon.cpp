@@ -241,13 +241,10 @@ namespace DAEMON {
 								Debug::println("ms");
 								Debug::flush();
 							}
-							{
-								DEVICE_LOCK;
-								LORA::sleep();
-								esp_sleep_enable_timer_wakeup(1000 * (duration - SLEEP_MARGIN));
-								esp_light_sleep_start();
-								LORA::wake();
-							}
+							LORA::sleep();
+							esp_sleep_enable_timer_wakeup(1000 * (duration - SLEEP_MARGIN));
+							esp_light_sleep_start();
+							LORA::wake();
 							yield();
 						}
 						else

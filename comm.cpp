@@ -43,11 +43,13 @@ namespace LORA {
 
 	#if defined(LORA_SLEEP)
 		void sleep(void) {
+			mutex.lock();
 			LoRa.sleep();
 		}
 
 		void wake(void) {
 			LoRa.idle();
+			mutex.unlock();
 		}
 	#endif
 
