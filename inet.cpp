@@ -55,35 +55,40 @@ namespace WIFI {
 		return WiFi.status() == WL_CONNECTED;
 	}
 
-	static void build_authorization(
-		class HTTPClient *const HTTP_client,
-		class String const *const URL,
-		size_t const query
-	) {
-		if (Variable::http_authorization_pass.length()) {
-			if (Variable::http_authorization_user.length()) {
-				SHA256 sha256;
-				sha256.update(Variable::http_authorization_user.c_str(), Variable::http_authorization_user.length());
-				sha256.update(URL->c_str() + query, URL->length() - query);
-				sha256.update(Variable::http_authorization_user.c_str(), Variable::http_authorization_user.length());
-				char hash[sha256.hashSize()];
-				sha256.finalize(hash, sizeof hash);
-				class String pair(Variable::http_authorization_pass);
-				pair.concat(':');
-				pair.concat(hash, sizeof hash);
-				class String const credential(base64::encode(pair));
-				HTTP_client->setAuthorizationType(Variable::http_authorization_type.c_str());
-				HTTP_client->setAuthorization(credential.c_str());
-			}
-			else {
-				HTTP_client->setAuthorizationType(Variable::http_authorization_type.c_str());
-				HTTP_client->setAuthorization(Variable::http_authorization_pass.c_str());
-			}
+	struct build_authorization__result build_authorization(class String const *const query) {
+		if (!Variable::http_authorization_pass.length())
+			return {
+				.enable = false,
+				.type = String(),
+				.credential = String()
+			};
+		else if (Variable::http_authorization_user.length()) {
+			SHA256 sha256;
+			sha256.update(Variable::http_authorization_user.c_str(), Variable::http_authorization_user.length());
+			sha256.update(query->c_str(), query->length());
+			sha256.update(Variable::http_authorization_user.c_str(), Variable::http_authorization_user.length());
+			char hash[sha256.hashSize()];
+			sha256.finalize(hash, sizeof hash);
+			class String pair(Variable::http_authorization_pass);
+			pair.concat(':');
+			pair.concat(hash, sizeof hash);
+			class String const credential(base64::encode(pair));
+			return {
+				.enable = true,
+				.type = Variable::http_authorization_type,
+				.credential = credential
+			};
 		}
+		else 
+			return {
+				.enable = true,
+				.type = Variable::http_authorization_type,
+				.credential = Variable::http_authorization_pass
+			};
 	}
 
 	static void build_upload_querystring(
-		class String *const URL,
+		class String *const query,
 		class Data const *const data,
 		enum Setting::sensor const sensor)
 	{
@@ -93,10 +98,10 @@ namespace WIFI {
 		Setting::SensorField const *field = Setting::sensor_fields[static_cast<size_t>(sensor)];
 		size_t p = 0;
 		while (field->access.size) {
-			URL->concat('&');
-			URL->concat(*name);
-			URL->concat('=');
-			URL->concat(field->access.write(value));
+			query->concat('&');
+			query->concat(*name);
+			query->concat('=');
+			query->concat(field->access.write(value));
 			++name;
 			value = pointer_offset<void const, void const>(value, field->access.size);
 			++field;
@@ -115,26 +120,27 @@ namespace WIFI {
 		std::unique_lock<std::mutex> lock{mutex};
 		class String URL(Variable::http_upload_host_path);
 		URL.concat('?');
-		size_t const query = URL.length();
-		URL.concat(Variable::http_upload_query);
-		URL.concat(Variable::http_upload_field_site);
-		URL.concat('=');
-		URL.concat(Variable::site_code);
-		URL.concat('&');
-		URL.concat(Variable::http_upload_field_device);
-		URL.concat('=');
-		URL.concat(String(device));
-		URL.concat('&');
-		URL.concat(Variable::http_upload_field_serial);
-		URL.concat('=');
-		URL.concat(String(serial));
-		URL.concat('&');
-		URL.concat(Variable::http_upload_field_time);
-		URL.concat('=');
-		URL.concat(data->get_time()->to_UTC_string());
+		class String query;
+		query.concat(Variable::http_upload_query);
+		query.concat(Variable::http_upload_field_site);
+		query.concat('=');
+		query.concat(Variable::site_code);
+		query.concat('&');
+		query.concat(Variable::http_upload_field_device);
+		query.concat('=');
+		query.concat(String(device));
+		query.concat('&');
+		query.concat(Variable::http_upload_field_serial);
+		query.concat('=');
+		query.concat(String(serial));
+		query.concat('&');
+		query.concat(Variable::http_upload_field_time);
+		query.concat('=');
+		query.concat(data->get_time()->to_UTC_string());
 		unsigned int const num_of_sensors = static_cast<unsigned int>(Setting::sensor::num_of_sensors);
 		for (unsigned int sensor = 1; sensor < num_of_sensors; ++sensor)
-			build_upload_querystring(&URL, data, static_cast<enum Setting::sensor>(sensor));
+			build_upload_querystring(&query, data, static_cast<enum Setting::sensor>(sensor));
+		URL.concat(query);
 		{
 			OLED_LOCK;
 			COM::print("Upload to ");
@@ -142,7 +148,11 @@ namespace WIFI {
 		}
 		class HTTPClient HTTP_client;
 		HTTP_client.begin(URL);
-		build_authorization(&HTTP_client, &URL, query);
+		struct build_authorization__result const authorization_result = build_authorization(&query);
+		if (authorization_result.enable) {
+			HTTP_client.setAuthorizationType(authorization_result.type.c_str());
+			HTTP_client.setAuthorization(authorization_result.credential.c_str());
+		}
 		signed int const HTTP_status = HTTP_client.GET();
 		lock.unlock();
 		{
