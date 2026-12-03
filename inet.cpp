@@ -16,6 +16,8 @@
 namespace WIFI {
 	static char const *const *const upload_names[] = HTTP_UPLOAD_FIELDS;
 
+	std::mutex mutex;
+
 	void initialize(void) {
 		if (Variable::enable_gateway) {
 			WiFi.mode(WIFI_STA);
@@ -87,7 +89,7 @@ namespace WIFI {
 			};
 	}
 
-	static void build_upload_querystring(
+	static void build_sensor_querystring(
 		class String *const query,
 		class Data const *const data,
 		enum Setting::sensor const sensor)
@@ -108,18 +110,7 @@ namespace WIFI {
 		}
 	}
 
-	struct upload__result upload(Device const device, SerialNumber const serial, class Data const *const data) {
-		static std::mutex mutex;
-		signed int const WiFi_status = WiFi.status();
-		if (WiFi_status != WL_CONNECTED) {
-			DISPLAY_LOCK;
-			Display::print("No WiFi: ");
-			Display::println(status_message(WiFi.status()));
-			return {.upload_success = false};
-		}
-		std::unique_lock<std::mutex> lock{mutex};
-		class String URL(Variable::http_upload_host_path);
-		URL.concat('?');
+	class String build_upload_query(Device const device, SerialNumber const serial, class Data const *const data) {
 		class String query;
 		query.concat(Variable::http_upload_query);
 		query.concat(Variable::http_upload_field_site);
@@ -128,24 +119,40 @@ namespace WIFI {
 		query.concat('&');
 		query.concat(Variable::http_upload_field_device);
 		query.concat('=');
-		query.concat(String(device));
+		query.concat(device);
 		query.concat('&');
 		query.concat(Variable::http_upload_field_serial);
 		query.concat('=');
-		query.concat(String(serial));
+		query.concat(serial);
 		query.concat('&');
 		query.concat(Variable::http_upload_field_time);
 		query.concat('=');
 		query.concat(data->get_time()->to_UTC_string());
 		unsigned int const num_of_sensors = static_cast<unsigned int>(Setting::sensor::num_of_sensors);
 		for (unsigned int sensor = 1; sensor < num_of_sensors; ++sensor)
-			build_upload_querystring(&query, data, static_cast<enum Setting::sensor>(sensor));
+			build_sensor_querystring(&query, data, static_cast<enum Setting::sensor>(sensor));
+		return query;
+	}
+
+	struct upload__result upload(Device const device, SerialNumber const serial, class Data const *const data) {
+		signed int const WiFi_status = WiFi.status();
+		if (WiFi_status != WL_CONNECTED) {
+			DISPLAY_LOCK;
+			Display::print("No WiFi: ");
+			Display::println(status_message(WiFi.status()));
+			return {.upload_success = false};
+		}
+		class String URL;
+		URL.concat(Variable::http_upload_host_path);
+		URL.concat('?');
+		class String const query = build_upload_query(device, serial, data);
 		URL.concat(query);
 		{
-			OLED_LOCK;
+			COM_LOCK;
 			COM::print("Upload to ");
 			COM::println(URL);
 		}
+		std::unique_lock<std::mutex> lock{mutex};
 		class HTTPClient HTTP_client;
 		HTTP_client.begin(URL);
 		struct build_authorization__result const authorization_result = build_authorization(&query);
@@ -154,7 +161,7 @@ namespace WIFI {
 			HTTP_client.setAuthorization(authorization_result.credential.c_str());
 		}
 		signed int const HTTP_status = HTTP_client.GET();
-		lock.unlock();
+		try {lock.unlock();} catch (...) {}
 		{
 			DISPLAY_LOCK;
 			Display::print("HTTP status: ");

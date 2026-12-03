@@ -8,6 +8,8 @@
 /* ************************************************************************** */
 
 namespace WIFI {
+	extern std::mutex mutex;
+
 	extern void initialize(void);
 	extern bool ready(void);
 
@@ -17,9 +19,7 @@ namespace WIFI {
 		class String credential;
 	};
 	extern struct build_authorization__result build_authorization(
-		class String const *const URL,
-		size_t const query
-	);
+		class String const *query);
 
 	struct upload__result {
 		bool upload_success;

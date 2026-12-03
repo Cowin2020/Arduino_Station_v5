@@ -48,6 +48,8 @@ namespace Variable {
 	class String http_upload_field_device = HTTP_UPLOAD_FIELD_DEVICE;
 	class String http_upload_field_serial = HTTP_UPLOAD_FIELD_SERIAL;
 	class String http_upload_field_time = HTTP_UPLOAD_FIELD_TIME;
+	class String http_telemetry_host_path = HTTP_TELEMETRY_HOST_PATH;
+	class String http_telemetry_query = HTTP_TELEMETRY_QUERY;
 	Hour local_timezone = LOCAL_TIMEZONE;
 	class String site_code = SITE_CODE;
 	Millisecond measure_interval = MEASURE_INTERVAL;
@@ -91,6 +93,10 @@ namespace Variable {
 		stream->println(http_upload_host_path);
 		stream->print("HTTP_UPLOAD_QUERY=");
 		stream->println(http_upload_query);
+		stream->print("HTTP_TELEMETRY_HOST_PATH=");
+		stream->println(http_telemetry_host_path);
+		stream->print("HTTP_TELEMETRY_QUERY=");
+		stream->println(http_telemetry_query);
 		stream->print("HTTP_AUTHORIZATION_TYPE=");
 		stream->println(http_authorization_type);
 		stream->print("HTTP_AUTHORIZATION_USER=");
@@ -169,6 +175,10 @@ namespace Variable {
 			http_upload_host_path = value;
 		else if (key == "HTTP_UPLOAD_QUERY")
 			http_upload_query = value;
+		else if (key == "HTTP_TELEMETRY_HOST_PATH")
+			http_telemetry_host_path = value;
+		else if (key == "HTTP_TELEMETRY_QUERY")
+			http_telemetry_query = value;
 		else if (key == "HTTP_AUTHORIZATION_TYPE")
 			http_authorization_type = value;
 		else if (key == "HTTP_AUTHORIZATION_USER")

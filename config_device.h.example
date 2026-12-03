@@ -93,6 +93,8 @@
 			"pH" \
 		} \
 }
+#define HTTP_TELEMETRY_HOST_PATH "http://www.example.com/path/to/telemetry"
+#define HTTP_TELEMETRY_QUERY "some=extra&key=value&"
 
 /* Hide passwords if not gateway */
 #if !defined(ENABLE_GATEWAY)

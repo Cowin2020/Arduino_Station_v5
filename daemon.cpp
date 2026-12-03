@@ -16,6 +16,7 @@
 #include "comm.h"
 #include "sdcard.h"
 #include "inet.h"
+#include "telemetry.h"
 #include "daemon.h"
 
 /* ************************************************************************** */
@@ -445,8 +446,10 @@ namespace DAEMON {
 		*/
 		static void send_data(class Data const *data) {
 			if (Variable::enable_gateway) {
+				++current_serial;
+				Telemetry::upload(Variable::device_id, current_serial, data->get_time());
 				struct WIFI::upload__result const upload_result =
-					WIFI::upload(Variable::device_id, ++current_serial, data);
+					WIFI::upload(Variable::device_id, current_serial, data);
 				if (upload_result.upload_success) {
 					send_success.store(true);
 					if (Variable::enable_measure)

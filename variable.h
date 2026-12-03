@@ -29,6 +29,8 @@ namespace Variable {
 	extern class String http_upload_field_device;
 	extern class String http_upload_field_serial;
 	extern class String http_upload_field_time;
+	extern class String http_telemetry_host_path;
+	extern class String http_telemetry_query;
 	extern Hour local_timezone;
 	extern class String site_code;
 	extern Millisecond measure_interval;

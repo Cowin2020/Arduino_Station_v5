@@ -42,7 +42,8 @@ struct [[gnu::packed]] FullTime {
 	explicit operator String(void) const {
 		return this->to_UTC_string();
 	}
-	struct FullTime &operator +=(signed int timezone_hours);
+	bool operator==(struct FullTime const &that) const;
+	struct FullTime &operator+=(signed int timezone_hours);
 };
 
 class Configuration {

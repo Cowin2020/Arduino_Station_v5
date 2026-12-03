@@ -14,6 +14,7 @@
 #include "display.h"
 #include "device.h"
 #include "inet.h"
+#include "telemetry.h"
 #include "daemon.h"
 #include "comm.h"
 
@@ -175,7 +176,7 @@ namespace LORA {
 			LoRa.write(tag, sizeof tag);
 			LoRa.endPacket();
 			DEBUG_LOCK;
-			Debug::dump("DEBUG: LORA::Send::packet done ", ciphertext.data(), ciphertext.size());
+			Debug::dump("DEBUG: LORA::Send::packet done", ciphertext.data(), ciphertext.size());
 			Debug::flush();
 			return true;
 		}
@@ -313,6 +314,7 @@ namespace LORA {
 					OLED::display();
 				}
 
+				Telemetry::upload(device, serial, data->get_time());
 				class WIFI::upload__result const upload_result = WIFI::upload(device, serial, data);
 				{
 					OLED_LOCK;

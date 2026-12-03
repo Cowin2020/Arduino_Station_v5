@@ -62,7 +62,11 @@ String FullTime::to_local_string(void) const {
 	return String(buffer);
 }
 
-struct FullTime &FullTime::operator +=(signed int const timezone_hours) {
+bool FullTime::operator==(struct FullTime const &that) const {
+	return !std::memcmp(this, &that, sizeof *this);
+}
+
+struct FullTime &FullTime::operator+=(signed int const timezone_hours) {
 	struct tm time = {
 		.tm_sec = this->second,
 		.tm_min = this->minute,
