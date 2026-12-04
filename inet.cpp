@@ -81,7 +81,7 @@ namespace WIFI {
 				.credential = credential
 			};
 		}
-		else 
+		else
 			return {
 				.enable = true,
 				.type = Variable::http_authorization_type,
