@@ -260,11 +260,7 @@ namespace DAEMON {
 						alarm.condition_variable.wait_for(
 							lock,
 							std::chrono::duration<Millisecond, std::milli>(
-								#if defined(SEND_IDLE_INTERVAL) && SEND_IDLE_INTERVAL > SEND_INTERVAL
-									SEND_IDLE_INTERVAL
-								#else
-									SEND_INTERVAL
-								#endif
+								std::min(Variable::measure_interval, SEND_IDLE_INTERVAL)
 							),
 							[] {return alarm.wake.load();}
 						);
@@ -594,7 +590,7 @@ namespace DAEMON {
 				char memory[Data::total_size];
 				data = reinterpret_cast<class Data *>(memory);
 				Schedule::add_timer(&alarm, "DAEMON::Dashboard");
-				Schedule::sleep(&alarm, Variable::measure_interval + DASHBOARD_INTERVAL + START_DELAY);
+				Schedule::sleep(&alarm, START_DELAY + DASHBOARD_INTERVAL + IDLE_INTERVAL);
 				#if defined(LARGE_FONT)
 					OLED::large_font();
 				#endif
